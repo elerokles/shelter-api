@@ -196,5 +196,4 @@ P5 with requests (409), validation (400). The report is in `build/reports/tests/
 
 ## AI use
 
-I used an AI assistant to prepare and record the demo video (`docs/demo.mp4`). It scripted the
-recording, so the commands in the terminal windows appear at once instead of being typed by hand.
+An AI assistant recorded the demo video (`docs/demo.mp4`).
