@@ -1,0 +1,360 @@
+# Dog shelter API: all 13 endpoints and their failures, top to bottom.
+# 1. Run reset.sql first: 3 accounts (admin, anna, ben), 4 dogs, 6 adoption requests.
+# 2. Start the server. 3. Run this file in IntelliJ IDEA ("Run All Requests in File").
+# Requests 1 to 3 log in and keep each token (adminToken, annaToken, benToken).
+# Request 1 also works out visit dates from today: in3days (rule B ok), in20days and today (rule B fails).
+# Each title says the expected answer. Every failure answers in the ApiError shape.
+
+### ---------- A2 login (keep the tokens) ----------
+
+### 1. A2 login as admin (expect 200 + token)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "admin1234" }
+
+> {%
+    client.global.set("adminToken", response.body.accessToken);
+    const day = 24 * 60 * 60 * 1000;
+    const date = (days) => new Date(Date.now() + days * day).toISOString().slice(0, 10);
+    client.global.set("today", date(0));
+    client.global.set("in3days", date(3));
+    client.global.set("in5days", date(5));
+    client.global.set("in20days", date(20));
+%}
+
+### 2. A2 login as anna (expect 200 + token)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "anna", "password": "anna1234" }
+
+> {% client.global.set("annaToken", response.body.accessToken); %}
+
+### 3. A2 login as ben (expect 200 + token)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "ben", "password": "ben1234" }
+
+> {% client.global.set("benToken", response.body.accessToken); %}
+
+### 4. A2 wrong password (expect 401 "wrong username or password")
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "anna", "password": "wrong-password" }
+
+### 5. A2 blank fields (expect 400 "request has invalid fields")
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "", "password": "" }
+
+### ---------- A1 signup ----------
+
+### 6. A1 sign up carl (expect 201, role USER)
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{ "username": "carl", "password": "carl1234" }
+
+### 7. A1 username taken (expect 409 "username anna is taken")
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{ "username": "anna", "password": "anna5678" }
+
+### 8. A1 invalid fields (expect 400, two fieldErrors)
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{ "username": "A", "password": "short" }
+
+### ---------- P2 and P3 - anyone ----------
+
+### 9. P2 all dogs (expect 200, 4 dogs)
+GET http://localhost:8080/api/dogs
+
+### 10. P2 maxAge=3 (expect 200, Max and Luna)
+GET http://localhost:8080/api/dogs?maxAge=3
+
+### 11. P2 negative filter (expect 400 "maxAge must be 0 or more")
+GET http://localhost:8080/api/dogs?maxAge=-1
+
+### 12. P2 filter is not a number (expect 400 "'maxAge' has the wrong type")
+GET http://localhost:8080/api/dogs?maxAge=old
+
+### 13. P3 Bella (expect 200)
+GET http://localhost:8080/api/dogs/2
+
+### 14. P3 missing dog (expect 404 "dog 99 not found")
+GET http://localhost:8080/api/dogs/99
+
+### 15. P3 id is not a number (expect 400 "'id' has the wrong type")
+GET http://localhost:8080/api/dogs/abc
+
+### ---------- P1 create - admin only ----------
+
+### 16. P1 admin creates Daisy (expect 201 + Location: /api/dogs/5)
+POST http://localhost:8080/api/dogs
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Poodle", "ageYears": 2, "arrivedOn": "2026-11-30" }
+
+### 17. P1 no token (expect 401 "login required")
+POST http://localhost:8080/api/dogs
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Poodle", "ageYears": 2, "arrivedOn": "2026-11-30" }
+
+### 18. P1 rule D: anna is not an admin (expect 403 "admin role required")
+POST http://localhost:8080/api/dogs
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Poodle", "ageYears": 2, "arrivedOn": "2026-11-30" }
+
+### 19. P1 invalid fields (expect 400, fieldErrors for name, breed, ageYears, arrivedOn)
+POST http://localhost:8080/api/dogs
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "", "breed": "", "ageYears": -1, "arrivedOn": "2099-01-01" }
+
+### 20. P1 broken JSON (expect 400 "request body is missing or is not valid JSON")
+POST http://localhost:8080/api/dogs
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Daisy", 
+
+### ---------- P4 replace - admin only ----------
+
+### 21. P4 admin changes Daisy (expect 200, breed Toy Poodle)
+PUT http://localhost:8080/api/dogs/5
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Toy Poodle", "ageYears": 3, "arrivedOn": "2026-11-30" }
+
+### 22. P4 missing dog (expect 404 "dog 99 not found")
+PUT http://localhost:8080/api/dogs/99
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Toy Poodle", "ageYears": 3, "arrivedOn": "2026-11-30" }
+
+### 23. P4 rule D: anna (expect 403 "admin role required")
+PUT http://localhost:8080/api/dogs/5
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Toy Poodle", "ageYears": 3, "arrivedOn": "2026-11-30" }
+
+### 24. P4 no token (expect 401)
+PUT http://localhost:8080/api/dogs/5
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Toy Poodle", "ageYears": 3, "arrivedOn": "2026-11-30" }
+
+### 25. P4 invalid fields (expect 400, ageYears is required)
+PUT http://localhost:8080/api/dogs/5
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Daisy", "breed": "Poodle", "arrivedOn": "2026-11-30" }
+
+### ---------- P5 delete - admin only ----------
+
+### 26. P5 Max has requests (expect 409 "dog 1 has adoption requests")
+DELETE http://localhost:8080/api/dogs/1
+Authorization: Bearer {{adminToken}}
+
+### 27. P5 rule D: anna (expect 403 "admin role required")
+DELETE http://localhost:8080/api/dogs/5
+Authorization: Bearer {{annaToken}}
+
+### 28. P5 no token (expect 401)
+DELETE http://localhost:8080/api/dogs/5
+
+### 29. P5 admin deletes Daisy (expect 204, no body)
+DELETE http://localhost:8080/api/dogs/5
+Authorization: Bearer {{adminToken}}
+
+### 30. P5 Daisy again (expect 404 "dog 5 not found")
+DELETE http://localhost:8080/api/dogs/5
+Authorization: Bearer {{adminToken}}
+
+### ---------- C2 requests for a dog - anyone ----------
+
+### 31. C2 requests for Max (expect 200, ben's and anna's)
+GET http://localhost:8080/api/dogs/1/requests
+
+### 32. C2 missing dog (expect 404 "dog 99 not found")
+GET http://localhost:8080/api/dogs/99/requests
+
+### ---------- C1 create a request - logged in, the caller becomes the owner ----------
+
+### 33. C1 anna asks to meet Luna (expect 201 + Location: /api/requests/7, owner anna)
+POST http://localhost:8080/api/dogs/4/requests
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in3days}}", "message": "Luna looks lovely, can I visit?" }
+
+### 34. C1 rule A: anna already has a request for Max (expect 409 "you already have an adoption request for dog 1")
+POST http://localhost:8080/api/dogs/1/requests
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in3days}}", "message": "I would like to meet Max again." }
+
+### 35. C1 rule B: 20 days ahead (expect 400 "visitDate must be 1 to 14 days after today")
+POST http://localhost:8080/api/dogs/4/requests
+Authorization: Bearer {{benToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in20days}}", "message": "Luna looks lovely, can I visit?" }
+
+### 36. C1 rule B: today (expect 400 "visitDate must be 1 to 14 days after today")
+POST http://localhost:8080/api/dogs/4/requests
+Authorization: Bearer {{benToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{today}}", "message": "Luna looks lovely, can I visit?" }
+
+### 37. C1 invalid fields (expect 400, visitDate is required, message must be 10 to 500 characters)
+POST http://localhost:8080/api/dogs/4/requests
+Authorization: Bearer {{benToken}}
+Content-Type: application/json
+
+{ "message": "Hi" }
+
+### 38. C1 missing dog (expect 404 "dog 99 not found")
+POST http://localhost:8080/api/dogs/99/requests
+Authorization: Bearer {{benToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in3days}}", "message": "Is this dog still here?" }
+
+### 39. C1 no token (expect 401 "login required")
+POST http://localhost:8080/api/dogs/4/requests
+Content-Type: application/json
+
+{ "visitDate": "{{in3days}}", "message": "Luna looks lovely, can I visit?" }
+
+### ---------- C3 my requests - logged in ----------
+
+### 40. C3 anna's requests (expect 200, 4 requests, all owner anna)
+GET http://localhost:8080/api/requests/mine
+Authorization: Bearer {{annaToken}}
+
+### 41. C3 no token (expect 401 "login required")
+GET http://localhost:8080/api/requests/mine
+
+### ---------- C4 one request - the owner or an admin ----------
+
+### 42. C4 anna reads her request 1 (expect 200)
+GET http://localhost:8080/api/requests/1
+Authorization: Bearer {{annaToken}}
+
+### 43. C4 admin reads anna's request 1 (expect 200)
+GET http://localhost:8080/api/requests/1
+Authorization: Bearer {{adminToken}}
+
+### 44. C4 ben reads anna's request 1 (expect 403 "adoption request 1 belongs to another user")
+GET http://localhost:8080/api/requests/1
+Authorization: Bearer {{benToken}}
+
+### 45. C4 missing request (expect 404 "adoption request 99 not found")
+GET http://localhost:8080/api/requests/99
+Authorization: Bearer {{annaToken}}
+
+### 46. C4 no token (expect 401)
+GET http://localhost:8080/api/requests/1
+
+### ---------- C5 edit a request - the owner only ----------
+
+### 47. C5 anna changes her request 1 (expect 200)
+PUT http://localhost:8080/api/requests/1
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in5days}}", "message": "I can come in the morning instead." }
+
+### 48. C5 rule C: ben edits anna's request 1 (expect 403 "adoption request 1 belongs to another user")
+PUT http://localhost:8080/api/requests/1
+Authorization: Bearer {{benToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in5days}}", "message": "This is not my request." }
+
+### 49. C5 rule C: not even an admin (expect 403)
+PUT http://localhost:8080/api/requests/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in5days}}", "message": "Admins cannot edit requests." }
+
+### 50. C5 rule B: 20 days ahead (expect 400 "visitDate must be 1 to 14 days after today")
+PUT http://localhost:8080/api/requests/1
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in20days}}", "message": "I can come much later." }
+
+### 51. C5 invalid fields (expect 400, message is required)
+PUT http://localhost:8080/api/requests/1
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in5days}}", "message": "" }
+
+### 52. C5 missing request (expect 404 "adoption request 99 not found")
+PUT http://localhost:8080/api/requests/99
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "visitDate": "{{in5days}}", "message": "Where is my request?" }
+
+### 53. C5 no token (expect 401)
+PUT http://localhost:8080/api/requests/1
+Content-Type: application/json
+
+{ "visitDate": "{{in5days}}", "message": "I can come in the morning." }
+
+### ---------- C6 delete a request - the owner or an admin ----------
+
+### 54. C6 ben deletes anna's request 7 (expect 403 "adoption request 7 belongs to another user")
+DELETE http://localhost:8080/api/requests/7
+Authorization: Bearer {{benToken}}
+
+### 55. C6 anna deletes her request 7 (expect 204, no body)
+DELETE http://localhost:8080/api/requests/7
+Authorization: Bearer {{annaToken}}
+
+### 56. C6 admin deletes ben's request 6 (expect 204)
+DELETE http://localhost:8080/api/requests/6
+Authorization: Bearer {{adminToken}}
+
+### 57. C6 request 6 again (expect 404 "adoption request 6 not found")
+DELETE http://localhost:8080/api/requests/6
+Authorization: Bearer {{adminToken}}
+
+### 58. C6 no token (expect 401)
+DELETE http://localhost:8080/api/requests/5
+
+### ---------- Other client mistakes - never 500 ----------
+
+### 59. Unknown path (expect 404)
+GET http://localhost:8080/api/cats
+
+### 60. Wrong method (expect 405)
+PATCH http://localhost:8080/api/dogs/1
+Authorization: Bearer {{adminToken}}
+
+### 61. Bad token (expect 401 "token is invalid or expired")
+GET http://localhost:8080/api/requests/mine
+Authorization: Bearer not-a-real-token
