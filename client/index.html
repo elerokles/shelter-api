@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dog Shelter</title>
+<style>
+  body { font-family: sans-serif; max-width: 700px; margin: 20px auto; padding: 0 10px; }
+  section { border: 1px solid #ccc; padding: 10px; margin-bottom: 12px; }
+  #status { padding: 8px; background: #eee; }
+  #status.error { background: #fdd; }
+  li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<h1>Dog Shelter</h1>
+<p id="status">Not logged in.</p>
+
+<section>
+  <h2>1. Log in</h2>
+  <input id="username" placeholder="username" value="anna">
+  <input id="password" type="password" placeholder="password" value="anna1234">
+  <button onclick="login()">Log in</button>
+</section>
+
+<section>
+  <h2>2. Dogs</h2>
+  Max age: <input id="maxAge" type="number" style="width: 60px">
+  <button onclick="loadDogs()">Show dogs</button>
+  <ul id="dogs"></ul>
+</section>
+
+<section>
+  <h2>3. Ask to meet a dog</h2>
+  Dog id: <input id="dogId" type="number" style="width: 60px" value="4">
+  Visit date: <input id="visitDate" type="date"><br><br>
+  <textarea id="message" rows="3" cols="60">I would love to meet this dog.</textarea><br>
+  <button onclick="createRequest()">Send request</button>
+</section>
+
+<section>
+  <h2>4. My requests</h2>
+  <button onclick="loadMine()">Show my requests</button>
+  <ul id="mine"></ul>
+</section>
+
+<script>
+  const API = "http://localhost:8080";
+  let token = null;
+
+  function showError(error) {
+    const status = document.getElementById("status");
+    let text = error.status + " " + error.error + ": " + error.message;
+    for (const f of error.fieldErrors || []) {
+      text += " | " + f.field + ": " + f.message;
+    }
+    status.textContent = text;
+    status.className = "error";
+  }
+
+  function showOk(text) {
+    const status = document.getElementById("status");
+    status.textContent = text;
+    status.className = "";
+  }
+
+  async function call(method, path, body) {
+    const headers = { "Content-Type": "application/json" };
+    if (token) {
+      headers["Authorization"] = "Bearer " + token;
+    }
+    const response = await fetch(API + path, {
+      method: method,
+      headers: headers,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showError(data);
+      return null;
+    }
+    return data;
+  }
+
+  async function login() {
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+    const data = await call("POST", "/api/auth/login", { username, password });
+    if (data) {
+      token = data.accessToken;
+      showOk("Logged in as " + username + ".");
+    }
+  }
+
+  async function loadDogs() {
+    const maxAge = document.getElementById("maxAge").value;
+    const path = maxAge === "" ? "/api/dogs" : "/api/dogs?maxAge=" + maxAge;
+    const dogs = await call("GET", path);
+    if (!dogs) return;
+    const list = document.getElementById("dogs");
+    list.innerHTML = "";
+    for (const dog of dogs) {
+      const li = document.createElement("li");
+      li.textContent = dog.id + ". " + dog.name + " (" + dog.breed + ", "
+          + dog.ageYears + " years, arrived " + dog.arrivedOn + ")";
+      list.appendChild(li);
+    }
+    showOk(dogs.length + " dogs.");
+  }
+
+  async function createRequest() {
+    const dogId = document.getElementById("dogId").value;
+    const visitDate = document.getElementById("visitDate").value || null;
+    const message = document.getElementById("message").value;
+    const created = await call("POST", "/api/dogs/" + dogId + "/requests", { visitDate, message });
+    if (created) {
+      showOk("Request " + created.id + " sent for " + created.dogName
+          + " on " + created.visitDate + ".");
+      loadMine();
+    }
+  }
+
+  async function loadMine() {
+    const requests = await call("GET", "/api/requests/mine");
+    if (!requests) return;
+    const list = document.getElementById("mine");
+    list.innerHTML = "";
+    for (const r of requests) {
+      const li = document.createElement("li");
+      li.textContent = "#" + r.id + " " + r.dogName + " on " + r.visitDate + ": " + r.message;
+      list.appendChild(li);
+    }
+  }
+</script>
+</body>
+</html>
