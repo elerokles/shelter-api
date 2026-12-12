@@ -15,12 +15,11 @@ out/
 ### VS Code ###
 .vscode/
 
-### H2 / local data ###
-*.db
-data/
-
 .DS_Store
 
 ### Build output from other IDEs ###
 bin/
 .vs/
+
+### Local tool settings ###
+.claude/
