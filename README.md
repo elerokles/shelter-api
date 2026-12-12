@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/b7f13731-4cd0-4edd-8224-3832b572c352
+
 # Dog Shelter API
 
 Final project for Advanced Server Programming (2026 Fall), Rokas Praninskas, 20268490.
