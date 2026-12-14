@@ -64,7 +64,7 @@ the project in class.
 |-------------------------|------------------------------------------------|------------|
 | `DB_PASSWORD`           | `shelterapp1234`                               | password of the MySQL account `shelterapp` |
 | `JWT_SECRET`            | a class-only value                             | the key that signs tokens (at least 32 characters) |
-| `CORS_ORIGINS`          | `http://localhost:5500,http://127.0.0.1:5500`  | browser pages allowed to call the API |
+| `CORS_ORIGINS`          | `http://localhost:5500,http://127.0.0.1:5500,http://localhost:63342` | browser pages allowed to call the API |
 | `SPRING_DATASOURCE_URL` | `jdbc:mysql://localhost:3306/shelterdb`        | only if MySQL is on another port, e.g. `jdbc:mysql://localhost:3305/shelterdb` |
 
 ## Run
@@ -168,8 +168,11 @@ One HTML page with JavaScript (`fetch`) in `client/index.html`. It does the five
 4. Show the logged-in user's requests (C3).
 5. When the server refuses (400, 401, 403, 409), show the message from the ApiError.
 
-Run it with the API running. The page must come from port 5500, because the API only allows that
-origin (CORS). Opening the file directly (`file://`) does not work.
+Run it with the API running. The page must come from port 5500 or IntelliJ's port 63342, because
+the API only allows those origins (CORS). Opening the file directly (`file://`) does not work.
+
+- **IntelliJ:** open `client/index.html`, then use the browser icon in the top right of the editor
+  (or right-click → **Open In** → **Browser**).
 
 - **VS Code:** open the `client` folder, right-click `index.html` → **Open with Live Server** (Live
   Server extension, port 5500 by default).
