@@ -16,21 +16,28 @@
 <p id="status">Not logged in.</p>
 
 <section>
-  <h2>1. Log in</h2>
+  <h2>1. Sign up</h2>
+  <input id="signupUsername" placeholder="username">
+  <input id="signupPassword" type="password" placeholder="password">
+  <button onclick="signup()">Sign up</button>
+</section>
+
+<section>
+  <h2>2. Log in</h2>
   <input id="username" placeholder="username" value="anna">
   <input id="password" type="password" placeholder="password" value="anna1234">
   <button onclick="login()">Log in</button>
 </section>
 
 <section>
-  <h2>2. Dogs</h2>
+  <h2>3. Dogs</h2>
   Max age: <input id="maxAge" type="number" style="width: 60px">
   <button onclick="loadDogs()">Show dogs</button>
   <ul id="dogs"></ul>
 </section>
 
 <section>
-  <h2>3. Ask to meet a dog</h2>
+  <h2>4. Ask to meet a dog</h2>
   Dog id: <input id="dogId" type="number" style="width: 60px" value="4">
   Visit date: <input id="visitDate" type="date"><br><br>
   <textarea id="message" rows="3" cols="60">I would love to meet this dog.</textarea><br>
@@ -38,7 +45,7 @@
 </section>
 
 <section>
-  <h2>4. My requests</h2>
+  <h2>5. My requests</h2>
   <button onclick="loadMine()">Show my requests</button>
   <ul id="mine"></ul>
 </section>
@@ -79,6 +86,17 @@
       return null;
     }
     return data;
+  }
+
+  async function signup() {
+    const username = document.getElementById("signupUsername").value;
+    const password = document.getElementById("signupPassword").value;
+    const user = await call("POST", "/api/auth/signup", { username, password });
+    if (user) {
+      document.getElementById("username").value = user.username;
+      document.getElementById("password").value = password;
+      showOk("Signed up as " + user.username + " (id " + user.id + ", " + user.role + "). You can log in now.");
+    }
   }
 
   async function login() {
