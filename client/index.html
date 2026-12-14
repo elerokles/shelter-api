@@ -75,11 +75,19 @@
     if (token) {
       headers["Authorization"] = "Bearer " + token;
     }
-    const response = await fetch(API + path, {
-      method: method,
-      headers: headers,
-      body: body ? JSON.stringify(body) : undefined
-    });
+    let response;
+    try {
+      response = await fetch(API + path, {
+        method: method,
+        headers: headers,
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch (e) {
+      const status = document.getElementById("status");
+      status.textContent = "Cannot reach the API at " + API + ". Is it running, and is this page open on port 5500?";
+      status.className = "error";
+      return null;
+    }
     const data = await response.json();
     if (!response.ok) {
       showError(data);
